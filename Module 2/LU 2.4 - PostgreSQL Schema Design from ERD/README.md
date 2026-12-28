@@ -263,3 +263,29 @@ helpdesk-schema-repair/
 ├── README.md                    ← this file — update with your decisions
 └── package.json                 ← npm scripts — do not edit
 ```
+
+---
+
+## ERD-to-Schema Decisions
+
+### Decision 1: Column type for timestamps
+ERD said: `timestamp` for `created_at`, `resolved_at`, `deactivated_at` and `added_at`.
+Schema decided: `TIMESTAMPTZ` for all of them.
+Reason: `TIMESTAMPTZ` records an unambiguous instant. `TIMESTAMP` drops the time zone, so agents or servers in different zones could produce wrong ordering and response times.
+
+### Decision 2: ON DELETE for `tickets.assignee_id`
+ERD said: the assignee is nullable, and an agent has zero or many assigned tickets.
+Schema decided: `ON DELETE SET NULL`.
+Reason: Deleting an agent should leave the ticket open and unassigned. `CASCADE` would destroy customer tickets, and `RESTRICT` would block removal until every ticket was reassigned.
+
+### Decision 3: Default value for `comments.internal`
+ERD said: `boolean internal`, visible to agents only.
+Schema decided: `BOOLEAN NOT NULL DEFAULT FALSE`.
+Reason: Every comment must be either internal or not, with no third `NULL` state. The default follows the assignment spec, so code creating a private note must set `internal = TRUE` explicitly.
+
+## Rejected Table Shape
+
+### Shape: `tickets.tags TEXT[]`
+What it was: An array of tag names stored on each ticket.
+Why rejected: Tickets and tags are many-to-many. The ERD models this with `Tag` and `TicketTag`, which hold the tag's colour and owner, plus who applied it and when.
+What would break: Array elements cannot have foreign keys, so typos and deleted tags would linger. Renaming a tag would mean updating every ticket, and there would be no record of who added it.
