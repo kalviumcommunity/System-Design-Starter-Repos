@@ -44,9 +44,12 @@ function fakeModel() {
 // Return an object with only the safe fields (no secrets).
 // ============================================================
 function buildContext() {
+  // Allow-list: a field added to `incident` later stays private by default.
   return {
-    // fill this in: title, currentSeverity, service, timeline...
-    // but NOT reporterEmail or internalToken
+    title: incident.title,
+    service: incident.service,
+    currentSeverity: incident.currentSeverity,
+    timeline: [...timeline]
   };
 }
 
@@ -56,7 +59,11 @@ function buildContext() {
 // AND there is a non-empty reason.
 // ============================================================
 function isValid(answer) {
-  return false; // fill this in
+  return (
+    SEVERITIES.includes(answer?.suggestedSeverity) &&
+    typeof answer.reason === 'string' &&
+    answer.reason.trim().length > 0
+  );
 }
 
 // ============================================================
@@ -64,7 +71,7 @@ function isValid(answer) {
 // Return a short message so the workflow still makes sense.
 // ============================================================
 function fallback() {
-  return { status: 'MANUAL_REVIEW', message: '' /* fill this in */ };
+  return { status: 'MANUAL_REVIEW', message: 'No AI suggestion available. Please set the severity manually.' };
 }
 
 // ── Given to you: runs one request start to finish. ──
